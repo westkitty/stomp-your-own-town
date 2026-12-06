@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Stomp Your Own Town</title>
-<meta name="description" content="Type any real town. OpenStreetMap turns it into a 3D city. An original giant monster flattens it." />
+<meta name="description" content="Type any real town. OpenStreetMap turns it into a 3D city. An original giant dragon flattens it." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%A6%96%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="./src/style.css" />
 </head>
@@ -15,7 +15,7 @@
   <div class="card">
     <div class="kicker">KAIJU NEWS NETWORK presents</div>
     <h1>Stomp Your <span>Own</span> Town</h1>
-    <p class="sub">Type any real place. We pull its actual buildings and streets from OpenStreetMap, then let <b>GRUMBLOR, the Municipal Menace</b> sort it out.</p>
+    <p class="sub">Type any real place. We pull its actual buildings and streets from OpenStreetMap, then let <b>GRUMBLOR, the Municipal Dragon</b> sort it out: stomp, swipe, fly, dive-bomb and breathe fire.</p>
     <form id="search">
       <input id="q" type="text" placeholder="Your town, e.g. Paris, Texas" autocomplete="off" maxlength="120" />
       <button type="submit">Stomp it</button>
@@ -30,9 +30,15 @@
       <button class="pick" data-town="santamonica">Santa Monica <em>(coastal)</em></button>
     </div>
     <div id="status" class="status" role="status" aria-live="polite"></div>
+    <div class="settingsRow">
+      <label>Graphics <select id="qualitySel2"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+      <label>Time of day <select id="moodSel2"><option value="golden">Golden hour</option><option value="day">Midday</option><option value="dusk">Dusk</option></select></label>
+    </div>
+    <div id="autoInfo" class="autoInfo"></div>
     <div class="howto">
-      <div><b>Keyboard</b> WASD / arrows move · <kbd>Space</kbd> stomp · <kbd>F</kbd> tail swipe · <kbd>R</kbd> roar · <kbd>Q</kbd>/<kbd>E</kbd> turn camera · drag to look</div>
-      <div><b>Touch</b> left thumb joystick · right-side buttons · drag to look · pinch to zoom</div>
+      <div><b>Keyboard</b> WASD move · <kbd>Space</kbd> jump (again for double jump; hold to climb in flight) · <kbd>V</kbd> fly · <kbd>C</kbd> descend · <kbd>B</kbd> hold for fire breath · <kbd>X</kbd> slam / dive-bomb · <kbd>F</kbd> stomp · <kbd>T</kbd> tail · <kbd>R</kbd> roar · <kbd>H</kbd> controls</div>
+      <div><b>Gamepad</b> left stick move · A jump · LB fly · RT breath · B slam · X stomp · RB tail · Y roar</div>
+      <div><b>Touch</b> left thumb joystick · right-side buttons (hold BREATH) · drag to look · pinch to zoom</div>
     </div>
   </div>
 </div>
@@ -43,11 +49,40 @@
     <div><span id="townName">—</span></div>
     <div class="row"><span id="timer">2:00</span><span id="damage">$0</span><span id="count">0 buildings</span><span id="fps">— fps</span></div>
   </div>
-  <div id="topBtns"><button id="muteBtn" title="Sound">🔊</button><button id="endBtn" title="End round and file the insurance claim">File claim</button></div>
+  <div id="topBtns"><span id="qualityLabel" class="qlabel"></span><button id="helpBtn" title="Controls (H)">?</button><button id="gearBtn" title="Graphics settings">⚙</button><button id="muteBtn" title="Sound">🔊</button><button id="endBtn" title="End round and file the insurance claim">File claim</button></div>
+  <div id="settings" class="panel hidden">
+    <label>Graphics <select id="qualitySel"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    <label>Time of day <select id="moodSel"><option value="golden">Golden hour</option><option value="day">Midday</option><option value="dusk">Dusk</option></select></label>
+  </div>
+  <div id="legend" class="panel hidden">
+    <button id="legendClose" title="Close">×</button>
+    <h3>Dragon controls</h3>
+    <table>
+      <tr><th></th><th>Keyboard</th><th>Gamepad</th><th>Touch</th></tr>
+      <tr><td>Move</td><td>WASD / arrows</td><td>Left stick</td><td>Left joystick</td></tr>
+      <tr><td>Jump / double jump</td><td>Space, Space</td><td>A, A</td><td>JUMP</td></tr>
+      <tr><td>Fly (toggle)</td><td>V</td><td>LB</td><td>FLY</td></tr>
+      <tr><td>Climb / descend</td><td>hold Space / C</td><td>hold A / LT</td><td>▲ UP / ▼ DOWN</td></tr>
+      <tr><td>Fire breath</td><td>hold B</td><td>hold RT</td><td>hold BREATH</td></tr>
+      <tr><td>Slam / dive-bomb</td><td>X</td><td>B</td><td>SLAM</td></tr>
+      <tr><td>Stomp</td><td>F</td><td>X</td><td>STOMP</td></tr>
+      <tr><td>Tail swipe</td><td>T</td><td>RB</td><td>TAIL</td></tr>
+      <tr><td>Roar</td><td>R</td><td>Y</td><td>ROAR</td></tr>
+      <tr><td>Camera</td><td>Q/E, drag, wheel</td><td>Right stick</td><td>Drag, pinch</td></tr>
+    </table>
+    <p>Slam from higher up for a bigger shockwave. Breath drains the stamina bar.</p>
+  </div>
+  <div id="staminaWrap"><div id="stamina"></div><span>FIRE</span></div>
+  <div id="altitude"></div>
   <div id="joy"><div id="joyBase"><div id="joyKnob"></div></div></div>
   <div id="actions">
     <button class="act" id="btnRoar" data-act="roar">ROAR</button>
     <button class="act" id="btnTail" data-act="tail">TAIL</button>
+    <button class="act hidden" id="btnDown" data-act="down">▼ DOWN</button>
+    <button class="act" id="btnSlam" data-act="slam">SLAM</button>
+    <button class="act" id="btnFly" data-act="fly">FLY</button>
+    <button class="act fire" id="btnBreath" data-act="breath">BREATH</button>
+    <button class="act" id="btnJump" data-act="jump">JUMP</button>
     <button class="act big" id="btnStomp" data-act="stomp">STOMP</button>
   </div>
 </div>
@@ -56,7 +91,7 @@
   <div class="card claim">
     <div class="claim-head"><div>CLAUSE &amp; EFFECT MUTUAL INSURANCE CO.</div><div id="claimNo">Claim #</div></div>
     <h2>Property Loss Claim</h2>
-    <div class="claim-meta"><div><b>Location:</b> <span id="claimTown"></span></div><div><b>Policyholder:</b> Grumblor (no fixed address)</div><div><b>Cause of loss:</b> Act of Kaiju</div></div>
+    <div class="claim-meta"><div><b>Location:</b> <span id="claimTown"></span></div><div><b>Policyholder:</b> Grumblor (no fixed address)</div><div><b>Cause of loss:</b> Act of Dragon</div></div>
     <table id="claimTable"></table>
     <div class="claim-total"><span>TOTAL CLAIMED</span><span id="claimTotal"></span></div>
     <div id="claimUnits"></div>
@@ -67,6 +102,6 @@
 </div>
 
 <div id="attrib">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Geocoding: Nominatim · Data: Overpass API</div>
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/game.js"></script>
 </body>
 </html>

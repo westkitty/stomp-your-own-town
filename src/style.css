@@ -68,3 +68,38 @@ kbd { background:#fff; border:1px solid #999; border-bottom-width:2px; border-ra
 #newTownBtn { background:#fff; color:var(--ink); }
 @media (max-width: 700px) { .card { padding:18px; } #stats { font-size:12px; } .act { width:70px; height:70px; } .act.big { width:96px; height:96px; } }
 @media (hover: hover) and (pointer: fine) { #joy { display:none; } }
+
+/* ---- v2: dragon moves HUD, settings, legend ---- */
+#actions { grid-template-columns:repeat(4, auto); grid-template-rows:auto auto; gap:10px; }
+.act { position:relative; overflow:hidden; width:72px; height:72px; font-size:13px; }
+.act::after { content:""; position:absolute; inset:0; border-radius:50%; background:conic-gradient(rgba(20,16,30,.55) var(--cd, 0deg), transparent 0); pointer-events:none; }
+.act.cool { opacity:1; }
+.act.big { width:104px; height:104px; grid-column:4; grid-row:1 / span 2; }
+#btnRoar { grid-column:1; grid-row:1; }
+#btnTail, #btnDown { grid-column:1; grid-row:2; }
+#btnSlam { grid-column:2; grid-row:1; background:#b9d7ff; }
+#btnFly { grid-column:3; grid-row:1; background:#d9c4ff; }
+#btnBreath { grid-column:2; grid-row:2; background:#ffb26b; }
+#btnJump { grid-column:3; grid-row:2; }
+.act.on { background:#ff6a2b !important; color:#fff; box-shadow:0 0 18px #ff9a3d, 4px 4px 0 var(--ink); }
+#btnFly.on { background:#8a5cff !important; box-shadow:0 0 18px #b79bff, 4px 4px 0 var(--ink); }
+#staminaWrap { position:fixed; right:24px; bottom:232px; z-index:10; width:200px; height:16px; border:3px solid var(--ink); border-radius:10px; background:rgba(255,248,232,.85); overflow:hidden; }
+#staminaWrap span { position:absolute; inset:0; font-size:10px; font-weight:900; text-align:center; line-height:11px; color:var(--ink); letter-spacing:.2em; }
+#stamina { height:100%; width:100%; background:linear-gradient(90deg,#ff3d1f,#ffb627); transition:width .08s linear; }
+#staminaWrap.low #stamina { background:#888; }
+#altitude { position:fixed; right:236px; bottom:232px; z-index:10; font-weight:900; color:#fff; text-shadow:0 2px 4px #000; font-size:15px; }
+#topBtns { align-items:center; }
+.qlabel { font-size:12px; font-weight:800; background:rgba(255,248,232,.85); border:2px solid var(--ink); border-radius:8px; padding:4px 8px; }
+.panel { position:fixed; z-index:25; background:rgba(255,248,232,.97); border:3px solid var(--ink); border-radius:12px; box-shadow:5px 5px 0 var(--ink); padding:12px 14px; font-size:14px; }
+#settings { top:100px; right:12px; display:flex; flex-direction:column; gap:8px; }
+#settings label, .settingsRow label { font-weight:800; display:flex; gap:8px; align-items:center; justify-content:space-between; }
+select { font:inherit; border:2px solid var(--ink); border-radius:8px; padding:4px 6px; background:#fff; }
+.settingsRow { display:flex; gap:14px; flex-wrap:wrap; margin-top:12px; font-size:14px; }
+.autoInfo { font-size:12px; opacity:.7; margin-top:4px; }
+#legend { top:50%; left:50%; transform:translate(-50%,-50%); max-width:min(640px, 94vw); max-height:80vh; overflow:auto; }
+#legend h3 { margin:0 0 8px; }
+#legend table { border-collapse:collapse; width:100%; font-size:13px; }
+#legend th, #legend td { text-align:left; padding:3px 8px 3px 0; border-bottom:1px dotted #aaa; }
+#legend p { font-size:12px; margin:8px 0 0; opacity:.8; }
+#legendClose { position:absolute; right:8px; top:6px; border:0; background:none; font-size:22px; font-weight:900; cursor:pointer; }
+@media (max-width: 700px) { .act { width:58px; height:58px; font-size:11px; } .act.big { width:84px; height:84px; } #staminaWrap { bottom:180px; width:150px; } #altitude { right:184px; bottom:180px; } .qlabel { display:none; } }

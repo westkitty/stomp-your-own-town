@@ -10,17 +10,17 @@ const TOWNS = [
 ];
 const only = process.argv.slice(2);
 fs.mkdirSync('public/towns', { recursive: true });
-fs.mkdirSync('raw', { recursive: true });
+fs.mkdirSync('raw-v2', { recursive: true });
 for (const t of TOWNS) {
   if (only.length && !only.includes(t.id)) continue;
   const geo = await geocode(t.q);
-  const rawPath = `raw/${t.id}.json`;
+  const rawPath = `raw-v2/${t.id}.json`;
   let raw;
   if (fs.existsSync(rawPath)) raw = JSON.parse(fs.readFileSync(rawPath, 'utf8'));
-  else { raw = await fetchOverpass(geo.lat, geo.lon, console.log); fs.writeFileSync(rawPath, JSON.stringify(raw)); }
+  else { await new Promise((r) => setTimeout(r, 3000)); raw = await fetchOverpass(geo.lat, geo.lon, console.log); fs.writeFileSync(rawPath, JSON.stringify(raw)); }
   const city = processOverpass(raw, geo.lat, geo.lon, t.label);
   city.id = t.id;
   fs.writeFileSync(`public/towns/${t.id}.json`, JSON.stringify(city));
   const named = new Set(city.roads.filter((r) => r.n).map((r) => r.n));
-  console.log(t.id, geo.lat, geo.lon, 'buildings', city.buildings.length, 'roads', city.roads.length, 'named', named.size, 'water', city.water.length, 'waterLines', city.waterLines.length, 'coast', city.coast.length, 'KB', Math.round(fs.statSync(`public/towns/${t.id}.json`).size / 1024));
+  console.log(t.id, geo.lat, geo.lon, 'buildings', city.buildings.length, 'roads', city.roads.length, 'named', named.size, 'water', city.water.length, 'waterLines', city.waterLines.length, 'coast', city.coast.length, 'green', city.green.length, 'treesOSM', city.treesOSM.length / 2, 'lamps', city.lamps.length / 2, 'KB', Math.round(fs.statSync(`public/towns/${t.id}.json`).size / 1024));
 }
