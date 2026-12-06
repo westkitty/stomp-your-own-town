@@ -2,6 +2,8 @@
 // Turns a processed OSM city into three.js meshes plus spatial lookups.
 import * as THREE from 'three';
 import { makeTextures } from './textures.js';
+// OSM colour tags are free text: accept #hex or a CSS name THREE knows, else null (avoids console warnings).
+const osmColor = (v) => { if (!v) return null; v = String(v).trim().toLowerCase().replace(/[\s_-]/g, ''); if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(v)) return v; if (/^([0-9a-f]{3}|[0-9a-f]{6})$/.test(v)) return '#' + v; return THREE.Color.NAMES[v] !== undefined ? v : null; };
 
 const KIND_COLORS = {
   house: ['#e8d8b8', '#cfdcc0', '#c9d8e6', '#f0c9b0', '#e6e0cf', '#d8c3a5'],
@@ -264,12 +266,12 @@ export function buildCity(city, scene, opts = {}) {
     const housey = HOUSEY.has(b.k) || (h < 9 && !SHOPPY.has(b.k));
     const typ = h >= 20 ? 2 : housey ? 0 : 1;
     const pal = (b.m && MATERIAL_COLORS[b.m]) || (h > 30 ? KIND_COLORS.tall : housey ? KIND_COLORS.house : SHOPPY.has(b.k) ? KIND_COLORS.shop : KIND_COLORS.other);
-    try { tmpC.set(b.c && /^#?[0-9a-f]{3,6}$|^[a-z]+$/i.test(b.c) ? b.c : pal[Math.floor(r * pal.length)]); } catch { tmpC.set(pal[0]); }
+    try { tmpC.set(osmColor(b.c) || pal[Math.floor(r * pal.length)]); } catch { tmpC.set(pal[0]); }
     let area = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } area = Math.abs(area / 2);
     const frac = obb(p);
     const shape = (b.rs || '').toLowerCase();
     const pitched = ['gabled', 'hipped', 'pyramidal', 'half-hipped', 'gambrel', 'mansard'].includes(shape) || (housey && !shape && n <= 10 && area < 500 && frac.d > 3 && h < 14);
-    try { roofC.set(b.rc || (pitched ? ROOF_COLORS[Math.floor(hash(bi * 31) * ROOF_COLORS.length)] : '#8e8c86')); } catch { roofC.set('#8e8c86'); }
+    try { roofC.set(osmColor(b.rc) || (pitched ? ROOF_COLORS[Math.floor(hash(bi * 31) * ROOF_COLORS.length)] : '#8e8c86')); } catch { roofC.set('#8e8c86'); }
     if (!pitched) roofC.lerp(tmpC, 0.25);
     const v0 = P.length / 3;
     let base = Infinity; for (let i = 0; i < p.length; i += 2) base = Math.min(base, gAt(p[i], p[i + 1])); if (!isFinite(base)) base = 0;
