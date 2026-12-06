@@ -96,6 +96,9 @@ async function ensureHdri(id = moodId) {
     for (let y = 0; y < H * 0.55; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4; const l = data[o] * 0.2126 + data[o + 1] * 0.7152 + data[o + 2] * 0.0722; if (l > best) { best = l; bi = y * W + x; } if (y === hr) { hz[0] += data[o]; hz[1] += data[o + 1]; hz[2] += data[o + 2]; hn++; } }
     const u = (bi % W) / W, v = Math.floor(bi / W) / H; const phi = v * Math.PI, theta = u * Math.PI * 2;
     const dir = new THREE.Vector3(-Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta)).normalize();
+    // clamp the sun disc: raw texels reach ~1e5, which overflows half-float bloom targets (Inf -> NaN black squares); the directional light carries the sun instead
+    for (let i = 0; i < data.length; i++) if (!(data[i] < 400)) data[i] = data[i] > 0 ? 400 : 0;
+    tex.needsUpdate = true;
     const env = sky.pmrem.fromEquirectangular(tex).texture;
     hdri.cache[id] = { tex, env, sun: dir, sunL: best, fog: new THREE.Color(hz[0] / hn, hz[1] / hn, hz[2] / hn) };
     if (Q.hdri && moodId === id) applyHdri();
