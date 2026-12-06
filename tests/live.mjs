@@ -1,0 +1,25 @@
+import { chromium } from 'playwright';
+const BASE = process.env.BASE || 'http://127.0.0.1:4173/';
+const q = process.argv[2] || 'Dowagiac, Michigan';
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = []; const reqs = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('request', (r) => { if (/nominatim|overpass|mail\.ru|coffee|kumi/.test(r.url())) reqs.push(r.method() + ' ' + r.url().slice(0, 90)); });
+await page.goto(BASE);
+await page.fill('#q', q);
+const t0 = Date.now();
+await page.click('#search button');
+const ok = await page.waitForFunction(() => (window.__stomp && window.__stomp.ready) || document.getElementById('status').classList.contains('err'), null, { timeout: 200000 }).then(() => true, () => false);
+const ms = Date.now() - t0;
+const status = await page.textContent('#status');
+const info = await page.evaluate(() => window.__stomp.info());
+await page.waitForTimeout(1500);
+await page.screenshot({ path: 'test-output/live-search.png' });
+// second load should hit the caches (no network)
+reqs.push('--- reload ---');
+await page.goto(BASE); await page.fill('#q', q); const t1 = Date.now(); await page.click('#search button');
+await page.waitForFunction(() => window.__stomp && window.__stomp.ready, null, { timeout: 60000 }).catch(() => {});
+console.log(JSON.stringify({ q, ok, ms, cachedMs: Date.now() - t1, status, info, reqs, errors }, null, 1));
+await browser.close();

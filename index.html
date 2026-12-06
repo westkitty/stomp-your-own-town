@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Stomp Your Own Town</title>
+<meta name="description" content="Type any real town. OpenStreetMap turns it into a 3D city. An original giant monster flattens it." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%A6%96%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+<div id="app"></div>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <div class="kicker">KAIJU NEWS NETWORK presents</div>
+    <h1>Stomp Your <span>Own</span> Town</h1>
+    <p class="sub">Type any real place. We pull its actual buildings and streets from OpenStreetMap, then let <b>GRUMBLOR, the Municipal Menace</b> sort it out.</p>
+    <form id="search">
+      <input id="q" type="text" placeholder="Your town, e.g. Paris, Texas" autocomplete="off" maxlength="120" />
+      <button type="submit">Stomp it</button>
+    </form>
+    <div class="picks-label">Quick picks</div>
+    <div class="picks">
+      <button class="pick hero" data-town="niles">Niles, Michigan</button>
+      <button class="pick hero" data-town="duncan">Duncan, British Columbia</button>
+    </div>
+    <div class="picks small">
+      <button class="pick" data-town="chicago">Chicago Loop <em>(dense stress test)</em></button>
+      <button class="pick" data-town="santamonica">Santa Monica <em>(coastal)</em></button>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <div class="howto">
+      <div><b>Keyboard</b> WASD / arrows move · <kbd>Space</kbd> stomp · <kbd>F</kbd> tail swipe · <kbd>R</kbd> roar · <kbd>Q</kbd>/<kbd>E</kbd> turn camera · drag to look</div>
+      <div><b>Touch</b> left thumb joystick · right-side buttons · drag to look · pinch to zoom</div>
+    </div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="ticker"><div class="label">KNN <b>BREAKING</b></div><div class="track"><div id="tickerInner"></div></div></div>
+  <div id="stats">
+    <div><span id="townName">—</span></div>
+    <div class="row"><span id="timer">2:00</span><span id="damage">$0</span><span id="count">0 buildings</span><span id="fps">— fps</span></div>
+  </div>
+  <div id="topBtns"><button id="muteBtn" title="Sound">🔊</button><button id="endBtn" title="End round and file the insurance claim">File claim</button></div>
+  <div id="joy"><div id="joyBase"><div id="joyKnob"></div></div></div>
+  <div id="actions">
+    <button class="act" id="btnRoar" data-act="roar">ROAR</button>
+    <button class="act" id="btnTail" data-act="tail">TAIL</button>
+    <button class="act big" id="btnStomp" data-act="stomp">STOMP</button>
+  </div>
+</div>
+
+<div id="claim" class="overlay hidden">
+  <div class="card claim">
+    <div class="claim-head"><div>CLAUSE &amp; EFFECT MUTUAL INSURANCE CO.</div><div id="claimNo">Claim #</div></div>
+    <h2>Property Loss Claim</h2>
+    <div class="claim-meta"><div><b>Location:</b> <span id="claimTown"></span></div><div><b>Policyholder:</b> Grumblor (no fixed address)</div><div><b>Cause of loss:</b> Act of Kaiju</div></div>
+    <table id="claimTable"></table>
+    <div class="claim-total"><span>TOTAL CLAIMED</span><span id="claimTotal"></span></div>
+    <div id="claimUnits"></div>
+    <div class="stamp">DENIED</div>
+    <div class="fine">See clause 7(b): "monsters, large". Streets involved: <span id="claimStreets"></span></div>
+    <div class="claim-btns"><button id="againBtn">Stomp again</button><button id="newTownBtn">New town</button></div>
+  </div>
+</div>
+
+<div id="attrib">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Geocoding: Nominatim · Data: Overpass API</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
