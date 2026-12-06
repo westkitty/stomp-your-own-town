@@ -56,6 +56,11 @@ export function overpassQuery(lat, lon, r = RADIUS) {
     `way["natural"="water"]${a(r + 100)};relation["natural"="water"]${a(r + 100)};` +
     `way["waterway"~"^(river|riverbank|canal|stream|dock)$"]${a(r + 100)};` +
     `way["natural"="coastline"]${a(r + 900)};` +
+    `way["leisure"~"^(park|garden|pitch|playground|golf_course|track)$"]${a(r + 100)};` +
+    `way["landuse"~"^(grass|forest|meadow|recreation_ground|village_green|cemetery|orchard)$"]${a(r + 100)};` +
+    `way["natural"~"^(wood|scrub|grassland|beach|sand|heath)$"]${a(r + 100)};` +
+    `way["amenity"="parking"]${a(r)};` +
+    `node["natural"="tree"]${a(r + 50)};node["highway"="street_lamp"]${a(r + 50)};` +
     `);out geom;`;
 }
 
@@ -199,9 +204,20 @@ export function processOverpass(raw, lat0, lon0, name) {
   };
   const ccw = (pts) => (signedArea(pts) < 0 ? reverseFlat(pts) : pts);
 
-  const buildings = [], roads = [], water = [], waterLines = [], coast = [];
+  const buildings = [], roads = [], water = [], waterLines = [], coast = [], green = [], treesOSM = [], lamps = [];
+  const greenKind = (t) => t.amenity === 'parking' ? 'parking' : (t.natural === 'beach' || t.natural === 'sand') ? 'beach' : (t.landuse === 'forest' || t.natural === 'wood' || t.natural === 'scrub' || t.landuse === 'orchard' || t.natural === 'heath') ? 'forest' : (t.leisure === 'pitch' || t.leisure === 'track') ? 'pitch' : t.landuse === 'cemetery' ? 'cemetery' : (t.leisure || t.landuse || ['grassland', 'heath'].includes(t.natural)) ? 'park' : null;
   for (const e of raw.elements) {
     const t = e.tags || {};
+    if (e.type === 'node') {
+      const [x, z] = P(e); if (Math.hypot(x, z) > RADIUS + 60) continue;
+      if (t.natural === 'tree') treesOSM.push(x, z); else if (t.highway === 'street_lamp') lamps.push(x, z);
+      continue;
+    }
+    if (!t.building && !t.highway && e.type === 'way' && e.geometry && greenKind(t) && !(t.natural === 'water')) {
+      const pts = clipSquare(ccw(ringXY(e.geometry)), RADIUS + 200);
+      if (pts.length >= 6 && Math.abs(signedArea(pts)) > 30) green.push({ p: pts.map((v) => Math.round(v * 10) / 10), k: greenKind(t) });
+      continue;
+    }
     if (t.building && t.building !== 'no' && !t['building:part']) {
       let rings = [];
       if (e.type === 'way' && e.geometry) rings = [e.geometry];
@@ -221,6 +237,10 @@ export function processOverpass(raw, lat0, lon0, name) {
         if (t['addr:street']) b.s = t['addr:street'];
         if (t.name) b.n = t.name;
         if (t['building:colour']) b.c = t['building:colour'];
+        if (t['roof:shape']) b.rs = t['roof:shape'];
+        if (t['roof:colour']) b.rc = t['roof:colour'];
+        if (t['building:material']) b.m = t['building:material'];
+        if (t['building:levels']) b.lv = parseFloat(t['building:levels']) || undefined;
         buildings.push(b);
       }
     } else if (t.highway && e.type === 'way' && e.geometry && ROAD_W[t.highway]) {
@@ -259,10 +279,10 @@ export function processOverpass(raw, lat0, lon0, name) {
   if (buildings.length > MAX_BUILDINGS) buildings.length = MAX_BUILDINGS;
   for (const b of buildings) delete b.d;
   return {
-    v: 1, name: name || 'Somewhere', lat: lat0, lon: lon0, radius: RADIUS,
+    v: 2, name: name || 'Somewhere', lat: lat0, lon: lon0, radius: RADIUS,
     fetched: new Date().toISOString().slice(0, 10),
     attribution: '© OpenStreetMap contributors (ODbL)',
-    buildings, roads, water, waterLines, coast,
+    buildings, roads, water, waterLines, coast, green, treesOSM, lamps,
   };
 }
 
