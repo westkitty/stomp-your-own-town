@@ -362,7 +362,7 @@ for (const id of ['qualitySel', 'qualitySel2']) { const el = $(id); el.value = q
 for (const id of ['moodSel', 'moodSel2']) { const el = $(id); el.value = moodId; el.addEventListener('change', () => setMoodSetting(el.value)); }
 function setQualitySetting(v) { qualitySetting = v; ls.set('syot:quality', v); ['qualitySel', 'qualitySel2'].forEach((i) => { $(i).value = v; }); applyQuality(v === 'auto' ? auto.id : v); perf.samples = []; perf.lastQChange = performance.now(); }
 function setMoodSetting(v) { ls.set('syot:mood', v); ['moodSel', 'moodSel2'].forEach((i) => { $(i).value = v; }); applyMood(v); }
-$('autoInfo').textContent = 'Auto picks ' + PRESETS[auto.id].label + ' (' + auto.why + ')';
+$('autoInfo').textContent = 'Auto picks ' + PRESETS[auto.id].label + ' (' + String(auto.why).replace(/\s*\(0x[0-9A-F]+\)|ANGLE \(|Google, |Vulkan [\d.]+ /gi, '').slice(0, 48) + ')';
 
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US');
 const big = (v) => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e8 ? 0 : 1) + ' million' : Math.round(v).toLocaleString('en-US');
