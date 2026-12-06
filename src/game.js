@@ -461,10 +461,10 @@ function update(dt) {
 function render(dt) { post.render(dt, Q.dust && fx ? fx.dust : 0); }
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const raw = (now - last) / 1000; const dt = Math.min(0.05, raw); last = now;
   update(dt);
   if (world) render(dt);
-  perf.frames++; perf.acc += dt;
+  perf.frames++; perf.acc += raw;
   if (perf.acc >= 0.5) {
     perf.fps = perf.frames / perf.acc; perf.frames = 0; perf.acc = 0; $('fps').textContent = Math.round(perf.fps) + ' fps';
     if (state === 'playing') {
