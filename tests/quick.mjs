@@ -10,10 +10,11 @@ await page.waitForFunction(() => window.__stomp && window.__stomp.ready, null, {
 const tReady = Date.now() - t0;
 await page.evaluate(() => window.__stomp.assetsReady && window.__stomp.assetsReady());
 const tAssets = Date.now() - t0;
-await page.evaluate(([yo, p, z, n, front]) => { const S = window.__stomp; const m = S.monster();
-  if (front != null) { const sd = S.sunDir(); const cy = Math.atan2(-sd[0], -sd[2]); S.setCam(cy + yo, p, z); S.setYaw(cy + Math.PI + front); S.step(2, 1 / 30); S.setCam(cy + yo, p, z); }
+await page.evaluate(([yo, p, z, n, front, abs]) => { const S = window.__stomp; const m = S.monster();
+  if (abs != null) { S.setCam(abs, p, z); if (S.setYaw) { S.setYaw(abs + Math.PI + 0.6); S.step(2, 1 / 30); S.setCam(abs, p, z); } }
+  else if (front != null) { const sd = S.sunDir(); const cy = Math.atan2(-sd[0], -sd[2]); S.setCam(cy + yo, p, z); S.setYaw(cy + Math.PI + front); S.step(2, 1 / 30); S.setCam(cy + yo, p, z); }
   else S.setCam(m.yaw + yo, p, z);
-  S.step(n, 1 / 30); }, [+yo, +pitch, +zoom, +steps, process.env.FRONT != null ? +process.env.FRONT : null]);
+  S.step(n, 1 / 30); }, [+yo, +pitch, +zoom, +steps, process.env.FRONT != null ? +process.env.FRONT : null, process.env.ABSYAW != null ? +process.env.ABSYAW : null]);
 const tr = Date.now(); await page.screenshot({ path: out }); 
 console.log(JSON.stringify({ tReady, tAssets, shotMs: Date.now() - tr, info: await page.evaluate(() => window.__stomp.info()) }));
 console.log('console:', errors.length, JSON.stringify(errors.slice(0, 8)));

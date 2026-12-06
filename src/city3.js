@@ -402,7 +402,7 @@ export function buildCity(city, scene, opts = {}) {
   }
   let waterMat = null;
   if (WP.length) {
-    waterMat = new THREE.MeshStandardMaterial({ color: '#1f5f8f', roughness: 0.06, metalness: 0.15, normalMap: T.waterN, normalScale: new THREE.Vector2(0.55, 0.55) });
+    waterMat = new THREE.MeshStandardMaterial({ color: '#203c4a', roughness: 0.05, metalness: 0.2, normalMap: T.waterN, normalScale: new THREE.Vector2(0.55, 0.55) });
     reg(new THREE.Mesh(flatGeo(WP, 30)), new THREE.MeshLambertMaterial({ color: '#4f8fc0' }), waterMat).receiveShadow = true;
   }
 
