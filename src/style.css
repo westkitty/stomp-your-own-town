@@ -103,3 +103,14 @@ select { font:inherit; border:2px solid var(--ink); border-radius:8px; padding:4
 #legend p { font-size:12px; margin:8px 0 0; opacity:.8; }
 #legendClose { position:absolute; right:8px; top:6px; border:0; background:none; font-size:22px; font-weight:900; cursor:pointer; }
 @media (max-width: 700px) { .act { width:58px; height:58px; font-size:11px; } .act.big { width:84px; height:84px; } #staminaWrap { bottom:180px; width:150px; } #altitude { right:184px; bottom:180px; } .qlabel { display:none; } }
+
+/* v3 */
+#loadbar { position:fixed; left:50%; top:14px; transform:translateX(-50%); z-index:60; width:min(420px, 80vw); height:22px; background:rgba(10,12,18,.78); border-radius:11px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.35); }
+#loadbar.hidden { display:none; }
+#loadbarFill { position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(90deg,#ff7a1a,#ffc24a); transition:width .2s; }
+#loadbarText { position:relative; display:block; text-align:center; font:600 12px/22px system-ui, sans-serif; color:#fff; text-shadow:0 1px 2px #000; }
+#attribExtra a { color:#0b4a8b; }
+#credits { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:70; max-width:min(640px, 92vw); max-height:80vh; overflow:auto; font-size:13px; }
+#credits.hidden { display:none; }
+#credits ul { padding-left:18px; } #credits li { margin:5px 0; }
+#creditsClose { float:right; }

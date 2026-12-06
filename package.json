@@ -10,6 +10,7 @@
     "bake": "node scripts/bake.mjs"
   },
   "dependencies": {
+    "@dgreenheck/ez-tree": "^1.1.0",
     "cannon-es": "^0.20.0",
     "three": "^0.187.0"
   },
