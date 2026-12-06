@@ -1,30 +1,57 @@
-# Stomp Your Own Town: performance note
+# Stomp Your Own Town: performance note (v2)
 
-Measured on 2026-12-05 with Playwright 1.65 driving headless Chromium on the build box at 1280×720.
+Measured on 2026-12-06 with Playwright 1.65 driving headless Chromium at 1280×720 and pixel ratio 1, on the build box.
 
-**Important:** the box has no GPU. Every frame was drawn by **SwiftShader, a software (CPU) WebGL renderer** (`ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))`). These numbers are a worst-case floor. A MacBook Air M1 or a Galaxy Tab S9 Ultra renders on a real GPU and should run much faster. Real-device frame rates are **not yet measured**.
+**No GPU.** Every frame below was drawn by **SwiftShader, a software (CPU) WebGL renderer** (`ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))`). These numbers are a worst-case floor and say little about a real GPU. Medium, High and Ultra are designed for real GPUs (shadow maps, image-based lighting, bloom, GTAO), and on a CPU rasteriser they run at 1–7 fps. **Real-device frame rates are not measured.** On SwiftShader, Auto picks **Low** by design.
 
-| Town | Buildings (real OSM) | Triangles | Page load | Tap to playable | FPS idle | FPS during rampage | Destroyed in 20 s test | Headlines naming real streets | Console errors |
-|---|---|---|---|---|---|---|---|---|---|
-| Niles, Michigan | 451 | 8,277 | 118 ms | 323 ms | 26 | 24 (min 20) | 8 | 11 | 0 |
-| Duncan, British Columbia | 562 | 13,049 | 54 ms | 199 ms | 30.7 | 23.1 (min 20) | 14 | 11 | 0 |
-| Chicago Loop, Illinois | 482 | 24,730 | 57 ms | 221 ms | 30 | 24.2 (min 20) | 18 | 22 | 0 |
-| Santa Monica, California | 185 | 7,544 | 51 ms | 199 ms | 37.9 | 23.8 (min 20) | 21 | 6 | 0 |
+## How FPS is measured
+`tests/fps.mjs` counts browser animation frames against wall-clock time (a `requestAnimationFrame` counter injected before the page loads), so it doesn't depend on the game's own counter. Each run is 5 s idle looking at the intact town, then 12 s of scripted rampage: walk to the nearest building, then stomp, tail, roar, slam and fire breath. Adaptive quality is off (`adaptive=0`), so each preset is measured as-is. These are single runs on a shared box, so expect about ±20% noise.
 
-How each column was measured:
-- **Page load:** `page.goto` to the `load` event, from the local preview server.
-- **Tap to playable:** from clicking the quick-pick button to the first rendered frame (`__stomp.ready`). This covers the JSON fetch, extrusion, and scene build. Demo towns ship pre-baked, so no Overpass round trip is involved.
-- **FPS:** the in-game counter, sampled every 0.5 s. "Idle" is 4 s looking at the intact town. "Rampage" is 20 s of scripted walking, stomps, tail swipes and roars, with physics debris live.
-- The game's adaptive resolution dropped the pixel ratio to 0.75 on the software renderer, which is the designed behaviour on slow hardware. On a real GPU it stays at the device ratio, capped at 1.5.
-- **Live search:** "Dowagiac, Michigan" was typed in the start screen and went through Nominatim, then Overpass. It was playable in about 25 s. The box can't reach overpass-api.de, so the game fell through to the mail.ru mirror. A second search for the same town loaded from the IndexedDB cache in 0.13 s.
+**Correction to the v1 note:** the v1 note reported 23–38 fps. Those figures came from the in-game counter, which added up per-frame time clamped to 50 ms, so it over-reported on slow frames. v2 fixes that counter, which also drives Auto's step-down. The "v1" rows below re-measure the live v1 site with the same wall-clock method.
 
-Built-in caps that keep it at 30 fps or better on modest hardware:
-- At most 1,600 buildings, closest to the centre first, within a 600 m radius.
-- All buildings are one merged mesh, so one draw call.
-- Trees and cars are instanced.
-- Debris is capped at 420 live physics bodies. Bodies are frozen into a static instanced rubble mesh (14,000 max, one draw call) once they sleep or after 5 s.
-- No shadow maps.
-- Dust uses one points draw call.
-- Pixel ratio is capped at 1.5, with adaptive downscaling below 32 fps.
+## Results (fps, average, with the worst 1-second window in brackets)
 
-Gameplay video: `stomp-your-own-town-niles-gameplay.mp4`, 40 s, 1280×720, H.264, 30 fps, silent. It was recorded in the game's deterministic capture mode (`?capture=1`), which advances exactly 1/30 s per frame while Playwright takes a screenshot of each frame. Software rendering is slow, so this produces true-speed footage. The input script walks toward the nearest building and uses stomp, tail swipe and roar on a timer.
+| Town | Preset | Idle | Rampage | Console errors |
+|---|---|---|---|---|
+| Niles, MI | v1 (live site) | 24.2 (17.0) | 14.7 (10.0) | 0 |
+| Niles, MI | **Low** | 21.2 (14.1) | 9.8 (6.1) | 0 |
+| Niles, MI | Medium | 1.6 (0.9) | 2.4 (0.7) | 0 |
+| Niles, MI | High | 1.4 (1.2) | 1.9 (0.8) | 0 |
+| Niles, MI | Ultra | 0.5 (0.5) | 0.6 (0.5) | 0 |
+| Duncan, BC | v1 (live site) | 23.5 (16.7) | 12.5 (9.0) | 0 |
+| Duncan, BC | **Low** | 19.1 (12.2) | 11.0 (6.3) | 0 |
+| Duncan, BC | Medium | 6.4 (0.8) | 2.2 (0.8) | 0 |
+| Duncan, BC | High | 1.3 (1.0) | 1.6 (0.8) | 0 |
+| Duncan, BC | Ultra | 0.9 (0.7) | 0.7 (0.6) | 0 |
+| Chicago Loop | v1 (live site) | 21.8 (10.5) | 11.1 (5.4) | 0 |
+| Chicago Loop | **Low** | 26.8 (19.4) | 13.9 (8.2) | 0 |
+| Chicago Loop | Medium | 6.8 (1.0) | 1.7 (0.9) | 0 |
+| Chicago Loop | High | 6.2 (1.2) | 1.1 (0.8) | 0 |
+| Chicago Loop | Ultra | 5.2 (0.5) | 0.6 (0.5) | 0 |
+
+Low against v1, rampage average: Niles −33%, Duncan −12%, Chicago +25%. Taken together that is roughly v1 parity within run-to-run noise, but Niles was slower in this run. Low keeps v1's Lambert materials, no shadows, no post-processing and no sky, and adds fewer particles, at most 300 trees, and burning buildings.
+
+## Presets
+| | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| Pixel ratio cap | 1.0 | 1.25 | 1.5 | 2.0 |
+| Materials | Lambert (v1 look) | PBR, procedural facades, lit windows | same | same |
+| Sky + IBL | flat colour | Preetham sky + PMREM | same | same |
+| Shadows | none | 1024 | 2048 | 4096 |
+| Post | none | ACES, FXAA, grade, vignette, dust haze | + bloom | + bloom + GTAO |
+| Particles | 45% | 75% | 100% | 130% |
+| Trees / street lamps | 300 / 0 | 600 / 120 | 900 / 220 | 1400 / 320 |
+
+Auto picks the preset from the WebGL renderer string:
+- SwiftShader or software → Low
+- Recent mobile GPUs → Medium; other touch devices → Low
+- Old Intel HD → Medium
+- RTX, RX 6000+, Apple M2 Pro and up → Ultra
+- Anything else → High
+
+After that, Auto steps down one preset if the frame rate averages under 28 fps for 3 s.
+
+## Other checks
+- `tests/moves.mjs` triggers jump, double jump, stomp, tail, roar, held fire breath, ground slam, flight toggle, climb, airborne breath, descend and dive-bomb on Niles, Duncan and Chicago (High preset). Every move registered on all three towns, with 0 console errors.
+- `tests/shots.mjs` captures deterministic before and after screenshots with the same camera and the same scripted stomps.
+- Gameplay video `stomp-graphics-v2.mp4`: 40 s, 1280×720, H.264, 30 fps, silent, High preset, golden hour then dusk. It was recorded in deterministic capture mode (`?capture=1`, exactly 1/30 s per frame), so it plays at true game speed even though the box renders each frame in software.
