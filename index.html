@@ -101,7 +101,23 @@
   </div>
 </div>
 
-<div id="attrib">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Geocoding: Nominatim · Data: Overpass API</div>
+<div id="loadbar" class="hidden"><div id="loadbarFill"></div><span id="loadbarText">Loading…</span></div>
+<div id="credits" class="panel hidden">
+  <button id="creditsClose" title="Close">×</button>
+  <h3>Credits &amp; data sources</h3>
+  <ul>
+    <li>Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL), via Overpass API; geocoding by Nominatim.</li>
+    <li>Aerial imagery (US): USDA Farm Service Agency NAIP, served by USGS The National Map. Public domain.</li>
+    <li>Satellite imagery (outside the US, fetched live, not redistributed): <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless - https://s2maps.eu</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0.</li>
+    <li>Elevation: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles on AWS</a> (Mapzen/Tilezen Terrarium; USGS 3DEP, SRTM, GMTED2010, ETOPO1 and others).</li>
+    <li>Sky HDRIs: Poly Haven (CC0): qwantani_late_afternoon_puresky, kloofendal_48d_partly_cloudy_puresky, qwantani_dusk_2_puresky by Greg Zaal / Jarod Guest.</li>
+    <li>Facade &amp; asphalt PBR textures: ambientCG (CC0): Bricks076C, WoodSiding008, Concrete034, Plaster001, Asphalt031.</li>
+    <li>3D trees: <a href="https://github.com/dgreenheck/ez-tree" target="_blank" rel="noopener">ez-tree</a> by Daniel Greenheck (MIT); bark textures from Poly Haven and TextureCan (CC0).</li>
+    <li>Dragon GRUMBLOR, effects, scales and wing veins: original procedural work for this game.</li>
+    <li>Engine: three.js (MIT), cannon-es (MIT).</li>
+  </ul>
+</div>
+<div id="attrib">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Geocoding: Nominatim · Data: Overpass API<span id="attribExtra"></span> · <a href="#" id="creditsLink">Credits</a></div>
 <script type="module" src="./src/game.js"></script>
 </body>
 </html>

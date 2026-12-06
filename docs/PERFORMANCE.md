@@ -1,4 +1,50 @@
-# Stomp Your Own Town: performance note (v2)
+# Stomp Your Own Town: performance note (v3 photoreal)
+
+Measured on 2026-12-06 with Playwright 1.65 driving headless Chromium at 1280×720 and pixel ratio 1, on the build box, using the same wall-clock method as v2 (`tests/fps.mjs`: 5 s idle, then 12 s of scripted rampage, `adaptive=0`). Single runs on a shared box; expect at least ±20% noise.
+
+**No GPU.** Every frame was drawn by **SwiftShader, a software (CPU) WebGL renderer**. v3's Medium, High and Ultra add real-imagery ground, displaced terrain, PBR facades with interior-mapped windows, HDRI lighting, VSM shadows, millions of 3D tree triangles (High/Ultra) and a heavier post stack (Ultra: GTAO, depth of field, lens and grain). On a CPU rasteriser those presets run at well under 6 fps, and the Ultra runs often finished only one or two frames in a 5 to 12 s window. **Frame rates on real GPUs are not measured; whether High/Ultra hold 30-60 fps on real hardware is unverified.** On SwiftShader, Auto still picks **Low**, and Low is unchanged from v2 (no imagery, terrain, HDRI, trees or new post), which is why it stays at v1/v2 speed.
+
+## Results (fps, average, worst 1-second window in brackets)
+
+| Town | Preset | Idle | Rampage | Console errors |
+|---|---|---|---|---|
+| Niles, MI | **Low** | 26.3 (19) | 10.2 (4.3) | 0 |
+| Niles, MI | Medium | 3 (2.7) | 3.3 (2.7) | 0 |
+| Niles, MI | High | 5.7 (0.4) | 0.6 (0.3) | 0 |
+| Niles, MI | Ultra | <0.3 (1 frame) | 1.8 (0.3) | 0 |
+| Duncan, BC | **Low** | 39.3 (39) | 12.2 (3.8) | 0 |
+| Duncan, BC | Medium | 2.4 (2.2) | 2.6 (1.2) | 0 |
+| Duncan, BC | High | 1.3 (0.7) | 0.4 (0.4) | 0 |
+| Duncan, BC | Ultra | <0.3 (1 frame) | <0.3 (2 frames) | 0 |
+| Chicago Loop | **Low** | 23.9 (22) | 11.6 (7) | 0 |
+| Chicago Loop | Medium | 1.1 (0.8) | 1.7 (1) | 0 |
+| Chicago Loop | High | 5.6 (0.4) | 0.5 (0.2) | 0 |
+| Chicago Loop | Ultra | <0.3 (1 frame) | <0.3 (1 frame) | 0 |
+
+**Low against v2 Low** (v2 table below), idle / rampage: Niles 26.3 / 10.2 vs 21.2 / 9.8; Duncan 39.3 / 12.2 vs 19.1 / 11.0; Chicago 23.9 / 11.6 vs 26.8 / 13.9. That is parity within run-to-run noise.
+
+## What each preset turns on in v3
+| | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| Ground | v1 flat | real aerial imagery + real terrain | same | same |
+| Facades | Lambert (v1 look) | ambientCG PBR + bump | + interior-mapped windows | same |
+| Sky / lighting | flat colour | Preetham sky + PMREM | Poly Haven HDRI, sun from HDRI | same |
+| Shadows | none | PCF soft | VSM soft | VSM, 4K |
+| Trees | v1 trees (300) | v2 trees (600) | ez-tree 3D trees (900) | 3D trees (1400) |
+| Dragon | v2 | v3 sculpted hide | same | same |
+| Smoke/fire | v1/v2 sprites | noise-shaded lit smoke and fire, lingering dust | + heat haze | same |
+| Post | none | ACES, FXAA, grade | + bloom | + GTAO, depth of field, lens dirt, chromatic aberration, film grain |
+
+Motion blur was in the brief but is **not implemented**.
+
+## Other checks (v3)
+- `tests/moves.mjs` on High: every move (jump, double jump, stomp, tail, roar, held fire breath, slam, flight, climb, airborne breath, dive-bomb) registered on Niles, Duncan and Chicago, with 0 console errors.
+- `tests/fps.mjs`: 0 console errors on all 12 town×preset runs.
+- `stomp-photoreal-v3.mp4` was rendered **offline** in deterministic capture mode (exactly 1/30 s per frame), Ultra, so it plays at true game speed even though each frame took seconds to draw in software. It is not a real-time recording.
+
+---
+
+# Previous: performance note (v2)
 
 Measured on 2026-12-06 with Playwright 1.65 driving headless Chromium at 1280×720 and pixel ratio 1, on the build box.
 

@@ -17,7 +17,8 @@ for (const town of towns) for (const q of presets) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { window.__fr = []; const tick = (t) => { window.__fr.push(t); requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
   await page.goto(`${BASE}?town=${town}&quality=${q}&adaptive=0&pr=1`);
-  await page.waitForFunction(() => window.__stomp && window.__stomp.ready, null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__stomp && window.__stomp.ready, null, { timeout: 180000 });
+  await page.waitForFunction(() => !window.__stomp.assetsReady || window.__stomp.assetsReady(), null, { timeout: 180000 });
   await page.waitForTimeout(1500);
   const mark = () => page.evaluate(() => window.__fr.length);
   const fpsSince = (i0) => page.evaluate((i0) => { const f = window.__fr.slice(i0); if (f.length < 2) return { avg: 0, min: 0, frames: f.length }; const dur = (f[f.length - 1] - f[0]) / 1000; let worst = 0; for (let i = 1; i < f.length; i++) worst = Math.max(worst, f[i] - f[i - 1]); const w = []; let s = f[0], n = 0; for (const t of f) { if (t - s >= 1000) { w.push(n / ((t - s) / 1000)); s = t; n = 0; } n++; } return { avg: +((f.length - 1) / dur).toFixed(1), min1s: w.length ? +Math.min(...w).toFixed(1) : null, worstFrameMs: Math.round(worst), frames: f.length }; }, i0);

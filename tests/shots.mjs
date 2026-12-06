@@ -17,6 +17,7 @@ for (const town of towns) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${BASE}?town=${town}&capture=1&pr=1&round=999&quality=${Q}${MOOD ? '&mood=' + MOOD : ''}`);
   await page.waitForFunction(() => window.__stomp && window.__stomp.ready, null, { timeout: 90000 });
+  await page.evaluate(() => window.__stomp.assetsReady && window.__stomp.assetsReady());
   await page.evaluate(() => { const m = window.__stomp.monster(); window.__stomp.setCam(m.yaw + 0.5, 0.36, 1.25); window.__stomp.step(45, 1 / 30); });
   await page.screenshot({ path: `${OUT}/${PREFIX}${town}-intact.png` });
   for (let f = 0; f < 200; f++) {
