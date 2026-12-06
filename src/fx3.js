@@ -183,7 +183,7 @@ export class FX {
   }
   linger(x, z, spread, size) { // slow, long-lived settling dust that drifts on the wind
     const n = Math.round(10 * this.q.particles);
-    for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, r = Math.random() * spread; const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; this.smoke.emit(0, px, this.gh(px, pz) + size * 0.3, pz, Math.cos(a) * 1.5, 0.6 + Math.random(), Math.sin(a) * 1.5, size * (0.8 + Math.random() * 0.6), 9 + Math.random() * 6, { color: this.dustCol, grow: size * 0.12, alpha: 0.22, drag: 0.99 }); }
+    for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, r = Math.random() * spread; const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; this.smoke.emit(0, px, this.gh(px, pz) + size * 0.3, pz, Math.cos(a) * 1.5, 0.6 + Math.random(), Math.sin(a) * 1.5, size * (0.8 + Math.random() * 0.6), 9 + Math.random() * 6, { color: this.dustCol, grow: size * 0.12, alpha: 0.12, drag: 0.99 }); }
   }
   dustRing(x, z, r, size) { // ground-hugging radial dust wave
     const n = Math.round(90 * this.q.particles); const gy = this.gh(x, z);

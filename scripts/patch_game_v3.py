@@ -15,15 +15,15 @@ rep("import { Post } from './post.js';", "import { Post } from './post3.js';")
 
 # ---- renderer: tone mapping, VSM shadows
 rep("  renderer.shadowMap.enabled = Q.shadows > 0; sun.castShadow = Q.shadows > 0;",
-    "  renderer.shadowMap.enabled = Q.shadows > 0; sun.castShadow = Q.shadows > 0; renderer.shadowMap.type = Q.vsm ? THREE.VSMShadowMap : THREE.PCFShadowMap;")
+    "  renderer.shadowMap.enabled = Q.shadows > 0; sun.castShadow = Q.shadows > 0; renderer.shadowMap.type = useVsm() ? THREE.VSMShadowMap : THREE.PCFShadowMap;")
 rep("sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 3; }",
-    "sun.shadow.bias = Q.vsm ? -0.0002 : -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = Q.vsm ? 7 : 3; sun.shadow.blurSamples = 12; }")
+    "sun.shadow.bias = useVsm() ? -0.0002 : -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = useVsm() ? 7 : 3; sun.shadow.blurSamples = 12; }")
 rep("  renderer.toneMapping = Q.standard ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;",
-    "  renderer.toneMapping = !Q.standard ? THREE.NoToneMapping : Q.tone === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;")
+    "  renderer.toneMapping = !Q.standard ? THREE.NoToneMapping : tone() === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;")
 rep("  if (fx) fx.q = Q;", "  if (fx) { fx.q = Q; fx.shared.uFancy.value = Q.fancyFx ? 1 : 0; }\n  if (monster && monster.d3) { monster.d3.setEnabled(!!Q.dragon3); monster.parts.shadow.visible = !Q.shadows; }\n  if (Q.hdri) ensureHdri(); if (Q.trees3d) ensureTrees3();")
 # exposure: AgX needs a brighter exposure than ACES for the same scene
 rep("  if (Q.standard) { sky.apply(moodId, Q.sky, sun, hemi); renderer.toneMappingExposure = mood.exposure; }",
-    "  if (Q.standard) { sky.apply(moodId, Q.sky, sun, hemi); renderer.toneMappingExposure = mood.exposure * (Q.tone === 'agx' ? 1.55 : 1); if (Q.hdri) applyHdri(); }")
+    "  if (Q.standard) { sky.apply(moodId, Q.sky, sun, hemi); renderer.toneMappingExposure = mood.exposure * (tone() === 'agx' ? EXPM_AGX : 1) * EXPM; if (Q.hdri) applyHdri(); else if (Q.photo) { hemi.intensity *= 0.4; scene.environmentIntensity *= 0.55; renderer.toneMappingExposure *= 0.85; } }")
 
 # ---- HDRI + lazy HD assets
 rep("const sfx = new Sfx();", r"""// ---- v3 lazy HD assets: Poly Haven HDRI sky/IBL (High/Ultra), ez-tree 3D trees (High/Ultra)
@@ -38,8 +38,8 @@ function setLoad(key, frac, label) {
 async function ensureHdri(id = moodId) {
   if (hdri.cache[id] || hdri.loading[id]) return hdri.loading[id];
   hdri.loading[id] = (async () => {
-    const { RGBELoader } = await import('three/examples/jsm/loaders/RGBELoader.js');
-    const L = new RGBELoader(); L.setDataType(THREE.FloatType);
+    const { HDRLoader } = await import('three/examples/jsm/loaders/HDRLoader.js');
+    const L = new HDRLoader(); L.setDataType(THREE.FloatType);
     const tex = await new Promise((res, rej) => L.load(BASE + 'assets/sky_' + id + '.hdr', res, (e) => { if (e.total) setLoad('hdri' + id, e.loaded / e.total, 'HDR sky'); }, rej));
     setLoad('hdri' + id, 1);
     tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -57,9 +57,9 @@ async function ensureHdri(id = moodId) {
 function applyHdri() {
   const h = hdri.cache[moodId]; if (!h) { ensureHdri(); return; }
   scene.background = h.tex; scene.environment = h.env; sky.sky.visible = false;
-  scene.environmentIntensity = moodId === 'dusk' ? 0.6 : 0.85; scene.backgroundIntensity = moodId === 'dusk' ? 0.8 : 1.0;
+  scene.environmentIntensity = moodId === 'dusk' ? 0.45 : 0.42; scene.backgroundIntensity = moodId === 'dusk' ? 0.8 : 1.0; hemi.intensity = 0.12;
   if (h.sun.y > 0.03) sky.sunDir.copy(h.sun);
-  const f = h.fog.clone(); const m = Math.max(f.r, f.g, f.b) || 1; f.multiplyScalar(Math.min(1, 1.0 / m) * (moodId === 'dusk' ? 0.55 : 0.9)); scene.fog.color.copy(f);
+  scene.fog.color.copy(h.fog).multiplyScalar(scene.backgroundIntensity); // fog fades to the photographed horizon
 }
 let trees3State = null;
 async function ensureTrees3() {
@@ -77,6 +77,8 @@ const texLoader = new THREE.TextureLoader();
 const atlasP = Promise.all(['walls_albedo.jpg', 'walls_rah.jpg'].map((f, i) => texLoader.loadAsync(BASE + 'assets/' + f).then((t) => { t.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 8; return t; }))).catch((e) => { console.warn('facade atlas unavailable:', e.message); return null; });
 
 const sfx = new Sfx();""")
+rep("function applyMood(id) {", "const tone = () => TONE || Q.tone; const useVsm = () => (VSM != null ? VSM === '1' : !!Q.vsm);\nfunction applyMood(id) {")
+rep("const BASE = import.meta.env.BASE_URL;", "const BASE = import.meta.env.BASE_URL;\nconst EXPM = +(params.get('exp') || 1), EXPM_AGX = 1.0; const TONE = params.get('tone'), VSM = params.get('vsm');")
 
 # ---- loading: terrain + imagery before building the city
 rep("async function loadDemo(id) { const t0 = performance.now(); setStatus('Loading demo town…'); const res = await fetch(BASE + 'towns/' + id + '.json'); if (!res.ok) throw new Error('Demo town missing (' + res.status + ')'); startGame(await res.json(), t0); }\nasync function loadQuery(q) { const t0 = performance.now(); const c = await loadCity(q, (m) => setStatus(m)); startGame(c, t0); }",
@@ -98,7 +100,7 @@ rep("  world = buildCity(city, scene, { textures, uniforms });\n  fx = new FX(sc
   if (trees3State) trees3State.then((k) => { if (k && world) { world.attachTrees3(k); world.setQuality(Q, mood); } });
   $('attribExtra').innerHTML = (ground.imagery ? ' · ' + ground.imagery.attribution : '') + (ground.terrain && ground.terrain.src !== 'flat' ? ' · ' + ATTR.terrain : '');""")
 rep("  monster = new Monster(targetH / 30, true);\n  scene.add(monster.root);", "  monster = new Monster(targetH / 30, true);\n  monster.d3 = new Dragon3(monster);\n  scene.add(monster.root);")
-rep("  scene.fog.near = monster.height * 6; scene.fog.far = monster.height * 6 + 1400;", "  scene.fog.near = monster.height * 6; scene.fog.far = monster.height * 6 + (Q.photo ? 2200 : 1400);")
+rep("  scene.fog.near = monster.height * 6; scene.fog.far = monster.height * 6 + 1400;", "  scene.fog.near = monster.height * 6; scene.fog.far = monster.height * 6 + 1400; if (Q.photo) { scene.fog.near = 500; scene.fog.far = 9000; }")
 
 # ---- terrain-aware gameplay
 rep("fx.spawnPiece(c.x, 1.5, c.z, 4.4, 1.6, 2, c.yaw, c.color,", "fx.spawnPiece(c.x, gAt(c.x, c.z) + 1.5, c.z, 4.4, 1.6, 2, c.yaw, c.color,")
@@ -142,8 +144,10 @@ function render(dt) {""")
 # ---- UI: auto hint (bracket fix), credits, debug info
 rep("$('autoInfo').textContent = 'Auto picks ' + PRESETS[auto.id].label + ' (' + String(auto.why).replace(/\\s*\\(0x[0-9A-F]+\\)|ANGLE \\(|Google, |Vulkan [\\d.]+ /gi, '').slice(0, 48) + ')';",
     "$('autoInfo').textContent = 'Auto picks ' + PRESETS[auto.id].label + ' · ' + auto.why + ': ' + shortGpu(auto.gpu);\n$('creditsLink').addEventListener('click', (e) => { e.preventDefault(); $('credits').classList.toggle('hidden'); });\n$('creditsClose').addEventListener('click', () => $('credits').classList.add('hidden'));")
-rep("monsterH: monster ? monster.height : 0,", "monsterH: monster ? monster.height : 0, imagery: ground && ground.imagery ? ground.imagery.src : 'none', terrain: world ? { src: world.terrain.src, min: +world.terrain.min.toFixed(1), max: +world.terrain.max.toFixed(1) } : null, hdri: !!hdri.cache[moodId] && !!Q.hdri, trees3d: !!(world && world.tree3 && Q.trees3d), tree3Tris: world && world.tree3 ? world.tree3.tris : 0, dragon3: !!(monster && monster.d3 && monster.d3.enabled), loading: [...loadBar.jobs.keys()],")
+rep("monsterH: monster ? monster.height : 0,", "monsterH: monster ? monster.height : 0, imagery: ground && ground.imagery ? ground.imagery.src : 'none', terrain: world ? { src: world.terrain.src, min: +world.terrain.min.toFixed(1), max: +world.terrain.max.toFixed(1) } : null, hdri: !!hdri.cache[moodId] && !!Q.hdri, sun: sky.sunDir.toArray().map((v) => +v.toFixed(2)), exposure: +renderer.toneMappingExposure.toFixed(2), trees3d: !!(world && world.tree3 && Q.trees3d), tree3Tris: world && world.tree3 ? world.tree3.tris : 0, tree3Kinds: world && world.tree3 ? world.tree3.sets.map((S) => [S.k.preset, S.list.length, S.k.btris, S.k.ltris]) : null, dragon3: !!(monster && monster.d3 && monster.d3.enabled), loading: [...loadBar.jobs.keys()],")
 rep("  monster: () => monster && { x: monster.pos.x, y: monster.pos.y, z: monster.pos.z, yaw: monster.yaw, flying: monster.flying },",
-    "  monster: () => monster && { x: monster.pos.x, y: monster.pos.y, z: monster.pos.z, yaw: monster.yaw, flying: monster.flying, ground: monster.groundY },\n  assetsReady: async () => { const ps = []; if (Q.hdri) ps.push(ensureHdri()); if (Q.trees3d) ps.push(ensureTrees3()); ps.push(atlasP); await Promise.all(ps); return true; },")
+    "  monster: () => monster && { x: monster.pos.x, y: monster.pos.y, z: monster.pos.z, yaw: monster.yaw, flying: monster.flying, ground: monster.groundY },\n  setYaw(y) { if (monster) { monster.yaw = y; monster.root.rotation.y = y; } },\n  sunDir: () => sky.sunDir.toArray(),\n  assetsReady: async () => { const ps = []; if (Q.hdri) ps.push(ensureHdri()); if (Q.trees3d) ps.push(ensureTrees3()); ps.push(atlasP); await Promise.all(ps); return true; },")
 rep("const sp = findSpawn(); monster.pos.set(sp.x, 0, sp.z);", "const sp = findSpawn(); monster.pos.set(sp.x, 0, sp.z); monster.groundY = world.ground(sp.x, sp.z); monster.root.position.set(sp.x, monster.groundY, sp.z);")
+rep("  const big = (x, z) => { for (const b of world.grid.query(x, z, monster.radius)) if (b.alive && b.h > monster.height * 0.35 && distToPoly(x, z, b.p) < monster.radius * 0.8) return true; return false; };\n  for (let r = 0; r < 400; r += 10) for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!big(x, z)) return { x, z }; if (r === 0) break; }",
+"  const hit = (x, z, any) => { for (const b of world.grid.query(x, z, monster.radius * 1.3)) if (b.alive && (any || b.h > monster.height * 0.35) && distToPoly(x, z, b.p) < monster.radius * (any ? 1.15 : 0.8)) return true; return false; };\n  for (const any of [true, false]) for (let r = 0; r < 400; r += 10) for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!hit(x, z, any)) return { x, z }; if (r === 0) break; }")
 open('src/game.js', 'w').write(s); print('game.js patched', len(s))

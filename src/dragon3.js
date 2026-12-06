@@ -39,14 +39,14 @@ function veinMap() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-const DORSAL = new THREE.Color('#25212b'), FLANK = new THREE.Color('#4b2e27'), BELLY = new THREE.Color('#b78855');
+const DORSAL = new THREE.Color('#22221e'), FLANK = new THREE.Color('#43342a'), BELLY = new THREE.Color('#9c7c55');
 
 export class Dragon3 {
   constructor(monster) {
     this.m = monster; const P = this.P = monster.parts; this.enabled = false;
     const maps = scaleMaps();
     this.sunV = { value: new THREE.Vector3(0, 1, 0) }; this.sunCol = { value: new THREE.Color(1, 0.9, 0.8) };
-    this.skin = new THREE.MeshPhysicalMaterial({ vertexColors: true, map: maps.albedo, normalMap: maps.normal, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.5, metalness: 0.04, clearcoat: 0.3, clearcoatRoughness: 0.42, sheen: 0.55, sheenRoughness: 0.45, sheenColor: new THREE.Color('#6d4aa8') });
+    this.skin = new THREE.MeshPhysicalMaterial({ vertexColors: true, map: maps.albedo, normalMap: maps.normal, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 0.62, metalness: 0.02, clearcoat: 0.14, clearcoatRoughness: 0.5, sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color('#4a3a70') });
     this.skin.onBeforeCompile = (sh) => { // belly plates: transverse ridges where the belly mask is set
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBelly; varying vec2 vBelly;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBelly = aBelly;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBelly;')
@@ -140,6 +140,8 @@ export class Dragon3 {
   update(sunView, sunColor) {
     if (!this.enabled) return; const P = this.P, m = this.m;
     if (sunView) this.sunV.value.copy(sunView); if (sunColor) this.sunCol.value.copy(sunColor);
+    // folded wings lie swept back along the back instead of standing up like a sail
+    const sp = m.wingSpread; for (const w of P.wings) { const sx = w.userData.sx; const lift = sp > 0.2 ? Math.sin(m.flap) * 0.65 * sp + 0.1 : 0; w.rotation.set(-0.12 * (1 - sp), sx * 1.35 * (1 - sp), sx * (0.42 * (1 - sp) + lift)); w.scale.set(0.3 + 0.7 * sp, 1, 0.78 + 0.22 * sp); }
     this.spine.emissiveIntensity = m.glow * m.glow * 2.4 + (m.breathing ? Math.sin(m.t * 30) * 0.2 : 0);
     P.root.updateMatrixWorld(true); this._inv.copy(P.root.matrixWorld).invert();
     for (let i = 0; i < this.ctl.length; i++) { const c = this.ctl[i]; this.cp[i].copy(c.p).applyMatrix4(c.o.matrixWorld).applyMatrix4(this._inv); }

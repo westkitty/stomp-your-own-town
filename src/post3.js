@@ -72,7 +72,7 @@ export class Post {
     if (q.dof) { this.bokeh = new BokehPass(this.scene, this.camera, { focus: 200, aperture: 0.0000035, maxblur: 0.0045 }); comp.addPass(this.bokeh); }
     comp.addPass(new OutputPass());
     this.lens = new ShaderPass(LensShader); this.lens.uniforms.tDirt.value = this.dirt;
-    this.lens.uniforms.uGrain.value = q.grain ? 0.04 : 0.025; this.lens.uniforms.uCA.value = q.lens ? 0.0022 : 0; this.lens.uniforms.uDirt.value = q.lens ? 1 : 0;
+    this.lens.uniforms.uGrain.value = q.grain ? 0.04 : 0.025; this.lens.uniforms.uCA.value = q.lens ? 0.0012 : 0; this.lens.uniforms.uDirt.value = q.lens ? 1 : 0;
     comp.addPass(this.lens);
     this.fxaa = new ShaderPass(FXAAShader); comp.addPass(this.fxaa);
     this.composer = comp; this.resize();

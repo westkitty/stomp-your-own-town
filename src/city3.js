@@ -137,7 +137,7 @@ float fhash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
   diffuseColor.rgb *= 1.0 - isWall * (typ > 1.5 ? 0.08 * step(0.92, f.y) * detail : 0.0);
   diffuseColor.rgb *= 1.0 - isWall * 0.28 * smoothstep(vH - 0.9, vH - 0.6, vY);
   diffuseColor.rgb *= mix(1.0, 0.68, isWall * (1.0 - smoothstep(0.0, 1.1, vY)));
-  sLit = w * step(0.5, sHash) * uNight;
+  sLit = w * step(1.0 - 0.5 * uNight, sHash) * uNight;
 }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (sRough >= 0.0) roughnessFactor = sRough;\nroughnessFactor = mix(roughnessFactor, 0.06, sWin);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

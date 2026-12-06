@@ -17,6 +17,7 @@ const CAPTURE = params.has('capture');
 const ROUND_SECONDS = +(params.get('round') || 120);
 const $ = (id) => document.getElementById(id);
 const BASE = import.meta.env.BASE_URL;
+const EXPM = +(params.get('exp') || 1), EXPM_AGX = 1.0; const TONE = params.get('tone'), VSM = params.get('vsm');
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 const DPR = window.devicePixelRatio || 1;
@@ -48,9 +49,9 @@ function applyQuality(id) {
   Q = PRESETS[id] || PRESETS.low;
   pixelRatio = params.get('pr') ? +params.get('pr') : Math.min(DPR, Q.prCap);
   renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = Q.shadows > 0; sun.castShadow = Q.shadows > 0; renderer.shadowMap.type = Q.vsm ? THREE.VSMShadowMap : THREE.PCFShadowMap;
-  if (Q.shadows) { sun.shadow.mapSize.set(Q.shadows, Q.shadows); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.bias = Q.vsm ? -0.0002 : -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = Q.vsm ? 7 : 3; sun.shadow.blurSamples = 12; }
-  renderer.toneMapping = !Q.standard ? THREE.NoToneMapping : Q.tone === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = Q.shadows > 0; sun.castShadow = Q.shadows > 0; renderer.shadowMap.type = useVsm() ? THREE.VSMShadowMap : THREE.PCFShadowMap;
+  if (Q.shadows) { sun.shadow.mapSize.set(Q.shadows, Q.shadows); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.bias = useVsm() ? -0.0002 : -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = useVsm() ? 7 : 3; sun.shadow.blurSamples = 12; }
+  renderer.toneMapping = !Q.standard ? THREE.NoToneMapping : tone() === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
   applyMood(moodId);
   post.build(Q, mood);
   if (world) world.setQuality(Q, mood);
@@ -60,9 +61,10 @@ function applyQuality(id) {
   scene.traverse((o) => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); } });
   $('qualityLabel').textContent = (qualitySetting === 'auto' ? 'Auto: ' : '') + Q.label;
 }
+const tone = () => TONE || Q.tone; const useVsm = () => (VSM != null ? VSM === '1' : !!Q.vsm);
 function applyMood(id) {
   moodId = MOODS[id] ? id : 'golden'; mood = MOODS[moodId];
-  if (Q.standard) { sky.apply(moodId, Q.sky, sun, hemi); renderer.toneMappingExposure = mood.exposure * (Q.tone === 'agx' ? 1.55 : 1); if (Q.hdri) applyHdri(); }
+  if (Q.standard) { sky.apply(moodId, Q.sky, sun, hemi); renderer.toneMappingExposure = mood.exposure * (tone() === 'agx' ? EXPM_AGX : 1) * EXPM; if (Q.hdri) applyHdri(); else if (Q.photo) { hemi.intensity *= 0.4; scene.environmentIntensity *= 0.55; renderer.toneMappingExposure *= 0.85; } }
   else {
     sky.apply(moodId, false, sun, hemi); hemi.color.set('#eef0ff'); hemi.groundColor.set('#5b6a3a'); hemi.intensity = 1.15; sun.color.set('#fff1d6'); sun.intensity = 2.0;
     scene.background = new THREE.Color(moodId === 'dusk' ? '#8a7fa0' : '#bcd6e8'); scene.fog.color.copy(scene.background);
@@ -84,8 +86,8 @@ function setLoad(key, frac, label) {
 async function ensureHdri(id = moodId) {
   if (hdri.cache[id] || hdri.loading[id]) return hdri.loading[id];
   hdri.loading[id] = (async () => {
-    const { RGBELoader } = await import('three/examples/jsm/loaders/RGBELoader.js');
-    const L = new RGBELoader(); L.setDataType(THREE.FloatType);
+    const { HDRLoader } = await import('three/examples/jsm/loaders/HDRLoader.js');
+    const L = new HDRLoader(); L.setDataType(THREE.FloatType);
     const tex = await new Promise((res, rej) => L.load(BASE + 'assets/sky_' + id + '.hdr', res, (e) => { if (e.total) setLoad('hdri' + id, e.loaded / e.total, 'HDR sky'); }, rej));
     setLoad('hdri' + id, 1);
     tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -103,9 +105,9 @@ async function ensureHdri(id = moodId) {
 function applyHdri() {
   const h = hdri.cache[moodId]; if (!h) { ensureHdri(); return; }
   scene.background = h.tex; scene.environment = h.env; sky.sky.visible = false;
-  scene.environmentIntensity = moodId === 'dusk' ? 0.6 : 0.85; scene.backgroundIntensity = moodId === 'dusk' ? 0.8 : 1.0;
+  scene.environmentIntensity = moodId === 'dusk' ? 0.45 : 0.42; scene.backgroundIntensity = moodId === 'dusk' ? 0.8 : 1.0; hemi.intensity = 0.12;
   if (h.sun.y > 0.03) sky.sunDir.copy(h.sun);
-  const f = h.fog.clone(); const m = Math.max(f.r, f.g, f.b) || 1; f.multiplyScalar(Math.min(1, 1.0 / m) * (moodId === 'dusk' ? 0.55 : 0.9)); scene.fog.color.copy(f);
+  scene.fog.color.copy(h.fog).multiplyScalar(scene.backgroundIntensity); // fog fades to the photographed horizon
 }
 let trees3State = null;
 async function ensureTrees3() {
@@ -205,7 +207,7 @@ function startGame(c, t0, g) {
   world.setQuality(Q, mood);
   const sp = findSpawn(); monster.pos.set(sp.x, 0, sp.z); monster.groundY = world.ground(sp.x, sp.z); monster.root.position.set(sp.x, monster.groundY, sp.z); monster.yaw = Math.atan2(-sp.x, -sp.z) || 0;
   camYaw = monster.yaw; camZoom = 1;
-  scene.fog.near = monster.height * 6; scene.fog.far = monster.height * 6 + (Q.photo ? 2200 : 1400);
+  scene.fog.near = monster.height * 6; scene.fog.far = monster.height * 6 + 1400; if (Q.photo) { scene.fog.near = 500; scene.fog.far = 9000; }
   Object.assign(stats, { buildings: 0, volume: 0, floors: 0, cars: 0, trees: 0, craters: 0, fires: 0, streets: new Set(), hits: 0, moves: {} });
   roundT = ROUND_SECONDS; simTime = 0; headlinesLog.length = 0; tickerInner.innerHTML = ''; tickerX = Math.min(innerWidth * 0.5, 500); recentLines.clear();
   const short = city.name.split(',').slice(0, 2).join(',');
@@ -220,8 +222,8 @@ function startGame(c, t0, g) {
   window.__stomp.ready = true;
 }
 function findSpawn() {
-  const big = (x, z) => { for (const b of world.grid.query(x, z, monster.radius)) if (b.alive && b.h > monster.height * 0.35 && distToPoly(x, z, b.p) < monster.radius * 0.8) return true; return false; };
-  for (let r = 0; r < 400; r += 10) for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!big(x, z)) return { x, z }; if (r === 0) break; }
+  const hit = (x, z, any) => { for (const b of world.grid.query(x, z, monster.radius * 1.3)) if (b.alive && (any || b.h > monster.height * 0.35) && distToPoly(x, z, b.p) < monster.radius * (any ? 1.15 : 0.8)) return true; return false; };
+  for (const any of [true, false]) for (let r = 0; r < 400; r += 10) for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!hit(x, z, any)) return { x, z }; if (r === 0) break; }
   return { x: 0, z: 0 };
 }
 
@@ -580,7 +582,7 @@ window.__stomp = {
   get pixelRatio() { return pixelRatio; },
   get quality() { return Q.id; },
   gpu: gpuName(renderer), auto,
-  info: () => ({ town: city && city.name, quality: Q.id, mood: moodId, buildings: world ? world.buildings.length : 0, alive: world ? world.buildings.filter((b) => b.alive).length : 0, destroyed: stats.buildings, bodies: fx ? fx.activeBodies : 0, rubble: fx ? fx.rubbleTotal : 0, fires: fx ? fx.activeFires : 0, firesStarted: stats.fires, triangles: world ? world.stats.triangles : 0, trees: world ? world.stats.trees : 0, lamps: world ? world.stats.lamps : 0, monsterH: monster ? monster.height : 0, imagery: ground && ground.imagery ? ground.imagery.src : 'none', terrain: world ? { src: world.terrain.src, min: +world.terrain.min.toFixed(1), max: +world.terrain.max.toFixed(1) } : null, hdri: !!hdri.cache[moodId] && !!Q.hdri, trees3d: !!(world && world.tree3 && Q.trees3d), tree3Tris: world && world.tree3 ? world.tree3.tris : 0, dragon3: !!(monster && monster.d3 && monster.d3.enabled), loading: [...loadBar.jobs.keys()], flying: monster ? monster.flying : false, alt: monster ? Math.round(monster.pos.y) : 0, stamina: monster ? Math.round(monster.stamina) : 0, moves: { ...stats.moves }, loadMs: perf.loadMs, drawCalls: renderer.info.render.calls, state }),
+  info: () => ({ town: city && city.name, quality: Q.id, mood: moodId, buildings: world ? world.buildings.length : 0, alive: world ? world.buildings.filter((b) => b.alive).length : 0, destroyed: stats.buildings, bodies: fx ? fx.activeBodies : 0, rubble: fx ? fx.rubbleTotal : 0, fires: fx ? fx.activeFires : 0, firesStarted: stats.fires, triangles: world ? world.stats.triangles : 0, trees: world ? world.stats.trees : 0, lamps: world ? world.stats.lamps : 0, monsterH: monster ? monster.height : 0, imagery: ground && ground.imagery ? ground.imagery.src : 'none', terrain: world ? { src: world.terrain.src, min: +world.terrain.min.toFixed(1), max: +world.terrain.max.toFixed(1) } : null, hdri: !!hdri.cache[moodId] && !!Q.hdri, sun: sky.sunDir.toArray().map((v) => +v.toFixed(2)), exposure: +renderer.toneMappingExposure.toFixed(2), trees3d: !!(world && world.tree3 && Q.trees3d), tree3Tris: world && world.tree3 ? world.tree3.tris : 0, tree3Kinds: world && world.tree3 ? world.tree3.sets.map((S) => [S.k.preset, S.list.length, S.k.btris, S.k.ltris]) : null, dragon3: !!(monster && monster.d3 && monster.d3.enabled), loading: [...loadBar.jobs.keys()], flying: monster ? monster.flying : false, alt: monster ? Math.round(monster.pos.y) : 0, stamina: monster ? Math.round(monster.stamina) : 0, moves: { ...stats.moves }, loadMs: perf.loadMs, drawCalls: renderer.info.render.calls, state }),
   step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) update(dt); render(dt); },
   press(k) { pending[k] = true; },
   hold(k, v) { held[k] = !!v; },
@@ -588,6 +590,8 @@ window.__stomp = {
   setCam(yaw, pitch, zoom) { if (yaw != null) camYaw = yaw; if (pitch != null) camPitch = pitch; if (zoom != null) camZoom = zoom; lastDrag = simTime; },
   setQuality: (v) => setQualitySetting(v), setMood: (v) => setMoodSetting(v),
   monster: () => monster && { x: monster.pos.x, y: monster.pos.y, z: monster.pos.z, yaw: monster.yaw, flying: monster.flying, ground: monster.groundY },
+  setYaw(y) { if (monster) { monster.yaw = y; monster.root.rotation.y = y; } },
+  sunDir: () => sky.sunDir.toArray(),
   assetsReady: async () => { const ps = []; if (Q.hdri) ps.push(ensureHdri()); if (Q.trees3d) ps.push(ensureTrees3()); ps.push(atlasP); await Promise.all(ps); return true; },
   nearestBuildingDir() { let best = null, bd = Infinity; for (const b of world.buildings) if (b.alive) { const d = Math.hypot(b.cx - monster.pos.x, b.cz - monster.pos.z); if (d < bd) { bd = d; best = b; } } return best ? { x: best.cx - monster.pos.x, z: best.cz - monster.pos.z, d: bd } : null; },
   endRound,
